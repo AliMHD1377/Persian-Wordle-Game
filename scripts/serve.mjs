@@ -28,6 +28,10 @@ const MIME = {
 };
 
 const server = createServer(async (req, res) => {
+  const startedAt = Date.now();
+  res.on('finish', () => {
+    console.log(`${req.method} ${req.url} → ${res.statusCode} (${Date.now() - startedAt}ms)`);
+  });
   try {
     const url = new URL(req.url, `http://${req.headers.host || host}`);
     let pathname = decodeURIComponent(url.pathname);
