@@ -1,0 +1,12 @@
+# پوشه‌ها و فایل‌های تولیدی
+node_modules/
+_site/
+*.log
+npm-debug.log*
+
+# سیستم‌عامل و ویرایشگر
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

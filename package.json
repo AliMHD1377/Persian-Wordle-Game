@@ -1,0 +1,17 @@
+{
+  "name": "persian-wordle",
+  "version": "1.0.0",
+  "private": true,
+  "description": "وردل فارسی — بازی حدس کلمه‌ی ۵ حرفی، بدون وابستگی و آماده‌ی اجرا روی هر سیستمی",
+  "keywords": ["wordle", "persian", "farsi", "game", "word-game", "rtl"],
+  "license": "MIT",
+  "scripts": {
+    "build": "node scripts/build-words.mjs",
+    "check": "node scripts/build-words.mjs --check",
+    "test": "node --test tests/",
+    "serve": "node scripts/serve.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

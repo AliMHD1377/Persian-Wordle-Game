@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>وردل فارسی — بازی حدس کلمه ۵ حرفی</title>
+<meta name="description" content="وردل فارسی: هر روز یک کلمه‌ی ۵ حرفی فارسی را در ۶ فرصت حدس بزن. بدون نصب، آفلاین و روی هر سیستمی اجرا می‌شود." />
+<meta name="color-scheme" content="dark light" />
+<meta name="theme-color" content="#0f1115" />
+<meta property="og:title" content="وردل فارسی" />
+<meta property="og:description" content="هر روز یک کلمه‌ی ۵ حرفی فارسی را در ۶ فرصت حدس بزن." />
+<meta property="og:type" content="website" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230f1115'/%3E%3Crect x='6' y='6' width='16' height='16' rx='3' fill='%232f9e5f'/%3E%3Crect x='24' y='6' width='16' height='16' rx='3' fill='%23c9a227'/%3E%3Crect x='42' y='6' width='16' height='16' rx='3' fill='%2339404e'/%3E%3Crect x='6' y='24' width='16' height='16' rx='3' fill='%2339404e'/%3E%3Crect x='24' y='24' width='16' height='16' rx='3' fill='%232f9e5f'/%3E%3Crect x='42' y='24' width='16' height='16' rx='3' fill='%2339404e'/%3E%3Crect x='6' y='42' width='16' height='16' rx='3' fill='%23c9a227'/%3E%3Crect x='24' y='42' width='16' height='16' rx='3' fill='%2339404e'/%3E%3Crect x='42' y='42' width='16' height='16' rx='3' fill='%232f9e5f'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>وردل فارسی</h1>
+    <span class="sub" id="mode-label">حالت روزانه</span>
+  </div>
+  <div class="header-actions">
+    <button class="icon-btn" id="btn-new" type="button" hidden>بازی جدید</button>
+    <button class="icon-btn" id="btn-mode-free" type="button" aria-pressed="false">آزاد</button>
+    <button class="icon-btn" id="btn-mode-daily" type="button" aria-pressed="true">روزانه</button>
+    <button class="icon-btn" id="btn-stats" type="button" aria-label="آمار من" title="آمار من">📊</button>
+    <button class="icon-btn" id="btn-help" type="button" aria-label="راهنما" title="راهنما">؟</button>
+  </div>
+</header>
+
+<main>
+  <div class="board-wrap">
+    <div class="board" id="board" role="grid" aria-label="تخته‌ی بازی" aria-rowcount="6" aria-colcount="5"></div>
+  </div>
+  <div class="keyboard" id="keyboard" aria-label="کیبورد فارسی"></div>
+  <p class="sr-only" id="live" aria-live="polite" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap"></p>
+</main>
+
+<div id="toast" role="alert"></div>
+
+<dialog id="help-modal">
+  <div class="modal-head">
+    <h2>راهنمای بازی</h2>
+    <button class="close-btn" type="button" data-close aria-label="بستن">×</button>
+  </div>
+  <div class="modal-body">
+    <p>یک کلمه‌ی <strong>۵ حرفی</strong> فارسی را در <strong>۶ فرصت</strong> حدس بزن. بعد از هر حدس، رنگ خانه‌ها نشان می‌دهد چقدر نزدیک شده‌ای:</p>
+
+    <div class="example">
+      <div class="mini-row"><span class="mini correct">آ</span><span class="mini">س</span><span class="mini">م</span><span class="mini">ا</span><span class="mini">ن</span></div>
+      <p>حرف <strong>آ</strong> در کلمه هست و در همان جای درست قرار دارد.</p>
+    </div>
+
+    <div class="example">
+      <div class="mini-row"><span class="mini">پ</span><span class="mini present">ر</span><span class="mini">و</span><span class="mini">ا</span><span class="mini">ز</span></div>
+      <p>حرف <strong>ر</strong> در کلمه هست، ولی در جای دیگری.</p>
+    </div>
+
+    <div class="example">
+      <div class="mini-row"><span class="mini absent">م</span><span class="mini">د</span><span class="mini">ر</span><span class="mini">س</span><span class="mini">ه</span></div>
+      <p>حرف <strong>م</strong> اصلاً در کلمه نیست.</p>
+    </div>
+
+    <ul>
+      <li>حروف تکراری هم دقیق شمرده می‌شوند: اگر در پاسخ فقط یک «ا» باشد، حدس دومِ «ا» خاکستری می‌شود.</li>
+      <li>«آ» و «ا» یکی حساب می‌شوند؛ «ي/ك» عربی هم مثل «ی/ک» فارسی پذیرفته می‌شود.</li>
+      <li>نیم‌فاصله در شمارش حروف حساب نمی‌شود: «تی‌شرت» یک کلمه‌ی ۵ حرفی است و کافی است حروفش را پشت‌سرهم تایپ کنی.</li>
+      <li>حالت <strong>روزانه</strong>: همه‌ی مردم دنیا در یک روز یک کلمه‌ی یکسان دارند و فقط یک بازی در روز.</li>
+      <li>حالت <strong>آزاد</strong>: بی‌نهایت بازی با کلمه‌های تصادفی برای تمرین.</li>
+      <li>با کیبورد فیزیکی هم می‌توانی تایپ کنی (Enter = ثبت، Backspace = پاک).</li>
+    </ul>
+  </div>
+</dialog>
+
+<dialog id="stats-modal">
+  <div class="modal-head">
+    <h2>آمار من</h2>
+    <button class="close-btn" type="button" data-close aria-label="بستن">×</button>
+  </div>
+  <div class="modal-body">
+    <div class="stats-grid">
+      <div class="stat"><div class="num" id="st-played">۰</div><div class="lbl">بازی</div></div>
+      <div class="stat"><div class="num" id="st-winrate">۰٪</div><div class="lbl">برد</div></div>
+      <div class="stat"><div class="num" id="st-streak">۰</div><div class="lbl">زنجیره روزانه</div></div>
+      <div class="stat"><div class="num" id="st-max">۰</div><div class="lbl">بهترین زنجیره</div></div>
+    </div>
+    <p style="margin-bottom:6px"><strong>توزیع تعداد حدس</strong></p>
+    <div class="dist" id="st-dist"></div>
+    <p class="hint">زنجیره فقط بر اساس بازی‌های حالت روزانه حساب می‌شود.</p>
+    <div class="modal-actions" style="margin-top:14px">
+      <button class="btn ghost" type="button" id="btn-reset-stats">پاک کردن آمار</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="result-modal">
+  <div class="modal-head">
+    <h2>نتیجه</h2>
+    <button class="close-btn" type="button" data-close aria-label="بستن">×</button>
+  </div>
+  <div class="modal-body">
+    <div class="result-emoji" id="res-emoji">🎉</div>
+    <div class="result-title" id="res-title"></div>
+    <div class="result-sub" id="res-sub"></div>
+    <div class="modal-actions">
+      <button class="btn" type="button" id="btn-share">کپی نتیجه برای اشتراک‌گذاری</button>
+      <button class="btn ghost" type="button" id="btn-new-2" hidden>بازی جدید</button>
+    </div>
+    <p class="hint" id="res-hint"></p>
+  </div>
+</dialog>
+
+<script src="assets/words.js"></script>
+<script src="assets/game.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
