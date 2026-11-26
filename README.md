@@ -113,21 +113,6 @@ npm test
 - `tests/words.test.mjs` — سلامت فهرست کلمات و هم‌خوانی `assets/words.js` با `data/words.json`.
 - `tests/dom-smoke.test.mjs` — اجرای واقعی `app.js` در یک DOM کوچک: راه‌اندازی، تایپ، رد حدس نامعتبر، برد، باخت، ادامه‌ی بازی بعد از رفرش.
 
-## 🌐 انتشار روی GitHub Pages
-
-```bash
-git remote add origin https://github.com/<USERNAME>/persian-wordle.git
-git branch -M main
-git push -u origin main
-```
-
-بعد در گیت‌هاب: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-از این پس هر push روی `main` به‌طور خودکار تست‌ها را اجرا و بازی را منتشر می‌کند:
-
-```
-https://<USERNAME>.github.io/persian-wordle/
-```
-
 ## 🎨 شخصی‌سازی
 
 - **تعداد فرصت‌ها و طول کلمه**: `assets/game.js` (مقدارهای `MAX_GUESSES` و `WORD_LENGTH`).
