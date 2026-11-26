@@ -150,6 +150,12 @@ function createLocalStorage() {
   };
 }
 
+/** مثل مرورگرهایی که localStorage را بلاک کرده‌اند (مثلاً حالت private بعضی مرورگرها) */
+function createDisabledLocalStorage() {
+  const boom = () => { throw new Error('localStorage disabled'); };
+  return { getItem: boom, setItem: boom, removeItem: boom, clear: boom };
+}
+
 /* ---------------- راه‌اندازی بازی در محیط مجازی ---------------- */
 
 // تایمرهای هر تست را نگه می‌داریم تا پس از پایان تست پاک شوند
@@ -161,7 +167,8 @@ afterEach(() => {
 
 function bootGame(options = {}) {
   const document = createDom();
-  const localStorage = options.localStorage || createLocalStorage();
+  const localStorage = options.localStorage
+    || (options.storageDisabled ? createDisabledLocalStorage() : createLocalStorage());
   const intervals = new Set();
   const sandbox = {
     console,
@@ -370,6 +377,22 @@ test('باخت پس از ۶ حدس: پاسخ نمایش داده می‌شود �
   const saved = JSON.parse(localStorage.getItem('wfa:daily:' + today));
   assert.equal(saved.status, 'lost');
   assert.equal(saved.guesses.length, 6);
+});
+
+test('اگر حافظه‌ی مرورگر بلاک باشد، بازی بدون خطا و با حافظه‌ی موقت کار می‌کند', async () => {
+  const { document, answers } = bootGame({ storageDisabled: true });
+  assert.match(document.getElementById('toast').textContent, /حافظه/, 'کاربر خبردار می‌شود');
+
+  const today = Core.dateKey(new Date());
+  const answer = answers[Core.dailyIndex(today, answers.length)];
+  typeWord(document, answer);
+  await tick(1500);
+
+  const row = document.getElementById('board').children[0];
+  for (let c = 0; c < 5; c++) {
+    assert.ok(row.children[c].classList.contains('correct'), 'بازی بدون حافظه هم کامل کار می‌کند');
+  }
+  assert.equal(document.getElementById('result-modal').open, true);
 });
 
 test('حالت آزاد: سوئیچ می‌کند، «بازی جدید» کلمه‌ی تازه می‌سازد', () => {
