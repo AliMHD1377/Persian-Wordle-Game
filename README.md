@@ -77,26 +77,6 @@ https://alimhd1377.github.io/Persian-Wordle-Game/
 
 هر کس این لینک را باز کند می‌تواند بازی کند — بدون نصب، روی اندروید و آیفون و کامپیوتر. اگر لینک را در واتساپ/تلگرام فرستادی و داخل خودِ اپ باز شد، بهتر است از منوی آن گزینه‌ی «Open in Chrome» را بزنی (مرورگر داخلی پیام‌رسان‌ها گاهی حافظه را محدود می‌کند).
 
-**امتیاز دوستم را می‌بینم؟**
-
-نه. هیچ سروری در کار نیست؛ امتیاز و آمار هر کس فقط در مرورگر خودش ذخیره می‌شود و هیچ‌جا فرستاده نمی‌شود. تنها راهِ دیدن نتیجه‌ی دیگری این است که خودش دکمه‌ی «کپی نتیجه برای اشتراک‌گذاری» را بزند و گرید ایموجی را برایت بفرستد.
-
-**امتیاز من کجا ذخیره می‌شود؟ کسی می‌بیندش؟**
-
-در `localStorage` همان مرورگر و همان آدرسی که بازی را باز کرده‌ای. هیچ‌کس نمی‌بیندش. سه نکته:
-
-- هر آدرس حافظه‌ی جداست: امتیاز `file://`، `http://127.0.0.1:4173` و `github.io` سه حساب جدا از هم هستند.
-- مرورگر دیگر (مثلاً فایرفاکس به‌جای کروم) یا حالت ناشناس، آمار خالی دارد.
-- اگر داده‌های مرورگر را پاک کنی، امتیاز هم می‌رود. پنجره‌ی 📊 خودش دکمه‌ی «پاک کردن آمار» دارد.
-
-**چطور با دوستم مسابقه بدهم؟**
-
-هر دو یک لینک را باز کنید: کلمه‌ی روزانه برای همه یکسان است و نیمه‌شب به وقت دستگاه خودتان عوض می‌شود (اگر دو نفر در دو منطقه‌ی زمانی مختلف باشند، ممکن است وسط روز کلمه‌شان فرق کند). بعد دکمه‌ی «کپی نتیجه» را بزنید و گرید ایموجی را برای هم بفرستید؛ 💡 یعنی طرف کمک گرفته و امتیاز کمتری گرفته است.
-
-**جدول امتیاز مشترک (Leaderboard) می‌خواهم.**
-
-این یک تغییر معماری است: بازی الان کاملاً استاتیک است و هیچ سروری ندارد. برای امتیاز مشترک باید یک سرویس ذخیره‌سازی (مثل Supabase یا Firebase یا یک سرور کوچک) اضافه شود؛ آن‌وقت دیگر «بدون وابستگی» و «کاملاً آفلاین» نیست. شدنی است، ولی تصمیم جدایی می‌خواهد.
-
 ## 🚀 اجرا
 
 بازی کاملاً استاتیک است؛ سه راه برای اجرا وجود دارد. هر سه یک بازی یکسان می‌دهند و هیچ‌کدام به `npm install` نیاز ندارند.
@@ -237,23 +217,4 @@ npm test
 
 </div>
 
----
-
-## English
-
-**Persian Wordle** — a Wordle clone for 5-letter Persian words.
-
-- Zero dependencies, zero build step: open `index.html` directly, or host it anywhere static (GitHub Pages workflow included).
-- **Daily mode** (same word for everyone, derived deterministically from the date — no backend) and **free play** mode.
-- Full RTL interface, on-screen Persian keyboard (ISIRI-style layout) plus physical keyboard support, light/dark theme, local stats and streaks, emoji share grid.
-- Robust Persian text handling: Arabic `ي/ك`, `آ/ا`, `ة/ه`, diacritics and ZWNJ are all normalized before comparison; duplicate letters are scored with the correct two-pass algorithm.
-- **Hint button with a score cost**: reveal one unknown letter for −30 points. Winning in fewer guesses earns more (100 for a first-guess win, −10 per extra guess); a hinted game is marked with 💡 in the share grid.
-- All stats and scores live only in the player's own browser (`localStorage`); there is no backend and nothing is ever uploaded, so nobody — including the author — can see another player's score.
-
-```bash
-npm run serve   # local static server on http://127.0.0.1:4173
-npm test        # Node's built-in test runner, no dev dependencies
-npm run build   # regenerate assets/words.js from data/words.json
-```
-
-Word list lives in `data/words.json`; add words there and run `npm run build`. Contributions welcome. Licensed under MIT.
+🐬 ساخته شده توسط DeepSeek Harness ⚡ با مدل deepseek-v4.1-flash
