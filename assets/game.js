@@ -165,6 +165,49 @@
   var EMOJI = { correct: '🟩', present: '🟨', absent: '⬛' };
   var LRM = '\u200E'; // برای اینکه گرید ایموجی در متن راست‌به‌چپ به‌هم نریزد
 
+  /* ---------------- امتیاز ---------------- */
+
+  var BASE_SCORE = 110; // امتیاز برد در حدس اول، منهای ۱۰ برای همان حدس
+  var SCORE_STEP = 10; // کسر به ازای هر حدس بیشتر
+  var HINT_COST = 30; // هزینه‌ی هر بار کمک گرفتن
+
+  /**
+   * امتیاز یک بازی. باخت صفر است و امتیاز هرگز منفی نمی‌شود.
+   *   برد در حدس اول: ۱۰۰ | حدس دوم: ۹۰ | ... | حدس ششم: ۵۰
+   *   هر کمک: ۳۰ امتیاز کمتر
+   */
+  function gameScore(opts) {
+    var o = opts || {};
+    if (!o.won) return 0;
+    var guesses = Number(o.guesses) || 1;
+    if (guesses < 1) guesses = 1;
+    if (guesses > MAX_GUESSES) guesses = MAX_GUESSES;
+    var hints = Math.max(0, Number(o.hints) || 0);
+    return Math.max(0, BASE_SCORE - SCORE_STEP * guesses - HINT_COST * hints);
+  }
+
+  /** بالاترین امتیاز ممکن (برد در حدس اول بدون کمک) */
+  function maxScore() {
+    return gameScore({ won: true, guesses: 1, hints: 0 });
+  }
+
+  /**
+   * جای یک حرفِ نمایان‌نشده را برای «کمک» انتخاب می‌کند.
+   * revealed: آرایه‌ی اندیس‌های نمایان‌شده — خروجی: اندیس تصادفی یا -۱
+   */
+  function nextHintIndex(revealed, length, random) {
+    var taken = {};
+    (revealed || []).forEach(function (i) { taken[i] = true; });
+    var free = [];
+    for (var i = 0; i < (length || WORD_LENGTH); i++) if (!taken[i]) free.push(i);
+    if (!free.length) return -1;
+    var r = typeof random === 'function' ? random() : Math.random();
+    var index = Math.floor(r * free.length);
+    if (index >= free.length) index = free.length - 1;
+    if (index < 0) index = 0;
+    return free[index];
+  }
+
   /**
    * ساخت متن اشتراک‌گذاری.
    * statuses: آرایه‌ای از آرایه‌های وضعیت (یک آرایه برای هر حدس)
@@ -176,9 +219,10 @@
     var tries = statuses.length;
     var won = !!o.won;
     var score = (won ? tries : 'X') + '/' + (o.maxGuesses || MAX_GUESSES);
-    var head = o.mode === 'daily' && o.dayNumber
-      ? title + ' ' + o.dayNumber + ' — ' + score
-      : title + ' (حالت آزاد) — ' + score;
+    var hintMark = o.hints ? ' 💡' + toFaDigits(o.hints) : '';
+    var head = (o.mode === 'daily' && o.dayNumber
+      ? title + ' ' + toFaDigits(o.dayNumber) + ' — ' + score
+      : title + ' (حالت آزاد) — ' + score) + hintMark;
 
     var rows = statuses.map(function (row) {
       return LRM + row.map(function (st) { return EMOJI[st] || '⬛'; }).join('');
@@ -202,6 +246,12 @@
     PRESENT: PRESENT,
     ABSENT: ABSENT,
     DAY_EPOCH: DAY_EPOCH,
+    BASE_SCORE: BASE_SCORE,
+    SCORE_STEP: SCORE_STEP,
+    HINT_COST: HINT_COST,
+    gameScore: gameScore,
+    maxScore: maxScore,
+    nextHintIndex: nextHintIndex,
     normalize: normalize,
     letters: letters,
     isValidShape: isValidShape,

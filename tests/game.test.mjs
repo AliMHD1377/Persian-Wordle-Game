@@ -137,7 +137,7 @@ test('buildShareText: گرید ایموجی و عنوان درست', () => {
     ],
   });
   const lines = text.split('\n');
-  assert.equal(lines[0], 'وردل فارسی 330 — 2/6');
+  assert.equal(lines[0], 'وردل فارسی ۳۳۰ — 2/6');
   assert.equal(lines[1], '\u200E⬛🟨⬛⬛⬛');
   assert.equal(lines[2], '\u200E🟩🟩🟩🟩🟩');
   assert.equal(lines.length, 3);
@@ -162,4 +162,52 @@ test('toFaDigits: ارقام لاتین را فارسی می‌کند', () => {
   assert.equal(Core.toFaDigits('1402/05/09'), '۱۴۰۲/۰۵/۰۹');
   assert.equal(Core.toFaDigits(0), '۰');
   assert.equal(Core.toFaDigits(6), '۶');
+});
+
+test('gameScore: هر حدس و هر کمک از امتیاز کم می‌کند', () => {
+  assert.equal(Core.gameScore({ won: true, guesses: 1, hints: 0 }), 100);
+  assert.equal(Core.gameScore({ won: true, guesses: 2, hints: 0 }), 90);
+  assert.equal(Core.gameScore({ won: true, guesses: 6, hints: 0 }), 50);
+  assert.equal(Core.gameScore({ won: true, guesses: 1, hints: 1 }), 70);
+  assert.equal(Core.gameScore({ won: true, guesses: 3, hints: 2 }), 20);
+  assert.equal(Core.gameScore({ won: false, guesses: 6, hints: 0 }), 0, 'باخت امتیاز ندارد');
+  assert.equal(Core.gameScore({ won: true, guesses: 6, hints: 5 }), 0, 'امتیاز منفی نمی‌شود');
+  assert.equal(Core.gameScore({}), 0);
+  assert.equal(Core.maxScore(), 100);
+  assert.equal(Core.HINT_COST, 30);
+});
+
+test('nextHintIndex: جای خالی تصادفی می‌دهد و تکراری نمی‌دهد', () => {
+  assert.equal(Core.nextHintIndex([], 5, () => 0), 0);
+  assert.equal(Core.nextHintIndex([0, 1], 5, () => 0), 2);
+  assert.equal(Core.nextHintIndex([0, 1], 5, () => 0.99), 4);
+  assert.equal(Core.nextHintIndex([1, 3], 5, () => 0.5), 2);
+  assert.equal(Core.nextHintIndex([0, 1, 2, 3, 4], 5, () => 0.5), -1, 'همه نمایان شده‌اند');
+  assert.equal(Core.nextHintIndex([1], 5, () => 1), 4, 'لبه‌ی بالای بازه');
+  // بدون تابع تصادفی هم باید اندیس معتبر بدهد
+  for (let i = 0; i < 20; i++) {
+    const index = Core.nextHintIndex([2], 5);
+    assert.ok(index >= 0 && index < 5 && index !== 2);
+  }
+});
+
+test('buildShareText: استفاده از کمک با 💡 نشان داده می‌شود', () => {
+  const withHint = Core.buildShareText({
+    title: 'وردل فارسی',
+    mode: 'daily',
+    dayNumber: 10,
+    won: true,
+    hints: 2,
+    statuses: [['correct', 'correct', 'correct', 'correct', 'correct']],
+  });
+  assert.equal(withHint.split('\n')[0], 'وردل فارسی ۱۰ — 1/6 💡۲');
+
+  const noHint = Core.buildShareText({
+    title: 'وردل فارسی',
+    mode: 'daily',
+    dayNumber: 10,
+    won: true,
+    statuses: [['correct', 'correct', 'correct', 'correct', 'correct']],
+  });
+  assert.equal(noHint.split('\n')[0], 'وردل فارسی ۱۰ — 1/6', 'بدون کمک، نشانه‌ای اضافه نمی‌شود');
 });

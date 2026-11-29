@@ -230,6 +230,20 @@ function typeWord(document, word) {
   press(document, 'Enter');
 }
 
+/** دکمه‌ی «کمک» روی کیبورد روی‌صفحه */
+function hintButton(document) {
+  return document
+    .getElementById('keyboard')
+    .querySelectorAll('BUTTON')
+    .find((button) => String(button.textContent).includes('💡'));
+}
+
+function hintedTiles(row) {
+  return row.children
+    .map((tile, position) => ({ tile, position }))
+    .filter((item) => item.tile.classList.contains('hinted'));
+}
+
 const tick = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /* ---------------- تست‌ها ---------------- */
@@ -287,7 +301,7 @@ test('حدس کوتاه یا نادرست رد می‌شود، ردیف تکان
 
   typeWord(document, 'کتاب'); // ۴ حرفی
   await tick();
-  assert.match(toast.textContent, /۵ حرف/);
+  assert.match(toast.textContent, /۵ خانه|۵ حرف/);
   assert.ok(row.classList.contains('shake'));
   assert.equal(localStorage.getItem(dailyKey), null);
 
@@ -441,4 +455,83 @@ test('پس از رفرش، بازی روزانه‌ی نیمه‌تمام باز
   const stats = JSON.parse(first.localStorage.getItem('wfa:stats'));
   assert.equal(stats.played, 1, 'آمار فقط یک بار ثبت شده');
   assert.equal(stats.wins, 1);
+});
+
+/* ---------------- کمک (تقلب با هزینه‌ی امتیاز) ---------------- */
+
+test('کمک: یک حرف نمایان می‌شود، ۳۰ امتیاز کم می‌کند و برد را ممکن می‌کند', async () => {
+  const { document, localStorage, answers } = bootGame();
+  const today = Core.dateKey(new Date());
+  const answer = answers[Core.dailyIndex(today, answers.length)];
+  const letters = Core.letters(answer);
+
+  const button = hintButton(document);
+  assert.ok(button, 'دکمه‌ی کمک روی کیبورد هست');
+
+  assert.match(document.getElementById('score-line').innerHTML, /امتیاز فعلی/);
+  assert.match(document.getElementById('score-line').innerHTML, /۱۰۰/, 'امتیاز اولیه ۱۰۰ است');
+
+  button.dispatch('click', {});
+
+  const row = document.getElementById('board').children[0];
+  const revealed = hintedTiles(row);
+  assert.equal(revealed.length, 1, 'دقیقاً یک حرف نمایان شد');
+  const position = revealed[0].position;
+  assert.equal(revealed[0].tile.textContent, letters[position], 'حرفِ درست در جای درست');
+  assert.match(document.getElementById('score-line').innerHTML, /کمک/);
+  assert.match(document.getElementById('score-line').innerHTML, /۷۰/, 'امتیاز فعلی به ۷۰ رسید');
+
+  // با حرفِ داده‌شده، بقیه‌ی حروف را تایپ کن → برد در حدس اول
+  letters.forEach((ch, index) => { if (index !== position) press(document, ch); });
+  press(document, 'Enter');
+  await tick(1500);
+
+  assert.equal(document.getElementById('result-modal').open, true);
+  const stats = JSON.parse(localStorage.getItem('wfa:stats'));
+  assert.equal(stats.wins, 1);
+  assert.equal(stats.helped, 1, 'بازی با کمک جداگانه شمرده می‌شود');
+  assert.equal(stats.score, 70, '۱۰۰ امتیاز برد منهای ۳۰ امتیاز کمک');
+  assert.match(document.getElementById('res-score').textContent, /امتیاز این بازی: ۷۰/);
+
+  // متن اشتراک‌گذاری هم باید نشان بدهد که کمک گرفته شده
+  const saved = JSON.parse(localStorage.getItem('wfa:daily:' + today));
+  assert.equal(saved.hintsUsed, 1, 'کمک در ذخیره‌سازی ثبت شده');
+});
+
+test('کمک پس از رفرش صفحه باقی می‌ماند', () => {
+  const first = bootGame();
+  hintButton(first.document).dispatch('click', {});
+
+  const before = hintedTiles(first.document.getElementById('board').children[0])
+    .map((item) => ({ position: item.position, letter: item.tile.textContent }));
+  assert.equal(before.length, 1);
+
+  const second = bootGame({ localStorage: first.localStorage });
+  const after = hintedTiles(second.document.getElementById('board').children[0])
+    .map((item) => ({ position: item.position, letter: item.tile.textContent }));
+
+  assert.deepEqual(after, before, 'حرف راهنما و جای آن بعد از رفرش برمی‌گردد');
+});
+
+test('کمک: بیشتر از ۵ حرف نمایان نمی‌شود و بعد از پایان بازی اثری ندارد', async () => {
+  const { document, answers } = bootGame();
+  const today = Core.dateKey(new Date());
+  const answer = answers[Core.dailyIndex(today, answers.length)];
+
+  const button = hintButton(document);
+  const row = document.getElementById('board').children[0];
+
+  for (let i = 0; i < 7; i++) button.dispatch('click', {}); // دو بار اضافه
+  assert.equal(hintedTiles(row).length, 5, 'همه‌ی حروف نمایان شد و بیشتر نشد');
+  assert.equal(button.textContent, '💡 تمام');
+  assert.equal(button.disabled, true, 'دکمه غیرفعال می‌شود');
+
+  press(document, 'Enter'); // همه‌ی حروف داده شده → برد
+  await tick(1500);
+  assert.equal(document.getElementById('result-modal').open, true);
+
+  const snapshot = row.children.map((tile) => tile.className);
+  button.dispatch('click', {});
+  assert.deepEqual(row.children.map((tile) => tile.className), snapshot, 'بعد از پایان بازی تغییری نمی‌کند');
+  assert.equal(Core.letters(answer).length, 5);
 });

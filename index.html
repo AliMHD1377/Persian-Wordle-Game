@@ -33,6 +33,7 @@
   <div class="board-wrap">
     <div class="board" id="board" role="grid" aria-label="تخته‌ی بازی" aria-rowcount="6" aria-colcount="5"></div>
   </div>
+  <div class="score-line" id="score-line"></div>
   <div class="keyboard" id="keyboard" aria-label="کیبورد فارسی"></div>
   <p class="sr-only" id="live" aria-live="polite" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap"></p>
 </main>
@@ -69,6 +70,9 @@
       <li>حالت <strong>روزانه</strong>: همه‌ی مردم دنیا در یک روز یک کلمه‌ی یکسان دارند و فقط یک بازی در روز.</li>
       <li>حالت <strong>آزاد</strong>: بی‌نهایت بازی با کلمه‌های تصادفی برای تمرین.</li>
       <li>با کیبورد فیزیکی هم می‌توانی تایپ کنی (Enter = ثبت، Backspace = پاک).</li>
+      <li><strong>💡 کمک:</strong> اگر گیر کردی، دکمه‌ی «کمک» یکی از حروفی که هنوز پیدا نشده را در جای درستش نشان می‌دهد؛ هر کمک <strong>۳۰ امتیاز</strong> از امتیاز آن بازی کم می‌کند.</li>
+      <li><strong>امتیاز:</strong> برد در حدس اول ۱۰۰ امتیاز دارد و هر حدس بیشتر ۱۰ امتیاز کم می‌کند (حدس دوم ۹۰، ... حدس ششم ۵۰). باخت صفر امتیاز است. اگر از کمک استفاده کنی، در متن اشتراک‌گذاری هم با 💡 مشخص می‌شود.</li>
+      <li>امتیاز و آمار فقط در مرورگر خودت ذخیره می‌شوند و برای هیچ‌کس فرستاده نمی‌شوند.</li>
     </ul>
   </div>
 </dialog>
@@ -82,8 +86,10 @@
     <div class="stats-grid">
       <div class="stat"><div class="num" id="st-played">۰</div><div class="lbl">بازی</div></div>
       <div class="stat"><div class="num" id="st-winrate">۰٪</div><div class="lbl">برد</div></div>
+      <div class="stat"><div class="num" id="st-score">۰</div><div class="lbl">امتیاز کل</div></div>
       <div class="stat"><div class="num" id="st-streak">۰</div><div class="lbl">زنجیره روزانه</div></div>
       <div class="stat"><div class="num" id="st-max">۰</div><div class="lbl">بهترین زنجیره</div></div>
+      <div class="stat"><div class="num" id="st-helped">۰</div><div class="lbl">بازی با کمک</div></div>
     </div>
     <p style="margin-bottom:6px"><strong>توزیع تعداد حدس</strong></p>
     <div class="dist" id="st-dist"></div>
@@ -103,6 +109,7 @@
     <div class="result-emoji" id="res-emoji">🎉</div>
     <div class="result-title" id="res-title"></div>
     <div class="result-sub" id="res-sub"></div>
+    <div class="result-score" id="res-score"></div>
     <div class="modal-actions">
       <button class="btn" type="button" id="btn-share">کپی نتیجه برای اشتراک‌گذاری</button>
       <button class="btn ghost" type="button" id="btn-new-2" hidden>بازی جدید</button>

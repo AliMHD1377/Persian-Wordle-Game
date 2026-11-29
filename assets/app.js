@@ -135,15 +135,47 @@
     }
   }
 
+  /* ---------------- کمک و امتیاز ---------------- */
+
+  function answerLetters() { return Core.letters(state.answer); }
+
+  function isHinted(position) { return (state.hints || []).indexOf(position) !== -1; }
+
+  function typedCount() { return Core.letters(state.current).length; }
+
+  function usedCells() { return (state.hints || []).length + typedCount(); }
+
+  /** حدسی که تا این لحظه ساخته شده: حروف راهنما + حروف تایپ‌شده */
+  function buildGuess() {
+    var typed = Core.letters(state.current);
+    var answer = answerLetters();
+    var out = '';
+    var t = 0;
+    for (var c = 0; c < Core.WORD_LENGTH; c++) {
+      out += isHinted(c) ? (answer[c] || '') : (typed[t++] || '');
+    }
+    return out;
+  }
+
   function paintCurrentRow() {
     var index = activeRowIndex();
     if (index >= Core.MAX_GUESSES) return;
-    var chars = Core.letters(state.current);
+    var typed = Core.letters(state.current);
+    var answer = answerLetters();
+    var t = 0;
     for (var c = 0; c < Core.WORD_LENGTH; c++) {
       var tile = boardTiles[index][c];
       tile.className = 'tile';
-      tile.textContent = chars[c] || '';
-      if (chars[c]) tile.classList.add('filled');
+      if (isHinted(c)) {
+        tile.textContent = answer[c] || '';
+        tile.classList.add('filled', 'hinted');
+      } else if (typed[t]) {
+        tile.textContent = typed[t];
+        t += 1;
+        tile.classList.add('filled');
+      } else {
+        tile.textContent = '';
+      }
     }
   }
 
@@ -235,12 +267,22 @@
     del.setAttribute('aria-label', 'پاک کردن حرف');
     del.addEventListener('click', backspace);
 
+    var hint = document.createElement('button');
+    hint.type = 'button';
+    hint.className = 'key wide hint';
+    hint.textContent = '💡 کمک';
+    hint.setAttribute('aria-label', 'نمایش یک حرف در جای درست — ۳۰ امتیاز کم می‌شود');
+    hint.setAttribute('title', 'یک حرف نمایان می‌شود و ۳۰ امتیاز از امتیاز این بازی کم می‌شود');
+    hint.addEventListener('click', useHint);
+
     actionRow.appendChild(enter);
     actionRow.appendChild(del);
+    actionRow.appendChild(hint);
     el.keyboard.appendChild(actionRow);
 
     el.enter = enter;
     el.del = del;
+    el.btnHint = hint;
   }
 
   function updateKeyboardColors() {
@@ -261,12 +303,20 @@
 
   function typeLetter(ch) {
     if (busy || isFinished() || !state) return;
-    if (Core.letters(state.current).length >= Core.WORD_LENGTH) return;
+    if (usedCells() >= Core.WORD_LENGTH) return;
     state.current += ch;
     paintCurrentRow();
     var index = activeRowIndex();
     if (index < Core.MAX_GUESSES) {
-      var tile = boardTiles[index][Core.letters(state.current).length - 1];
+      // خانه‌ای که همین حالا پر شد (با در نظر گرفتن خانه‌های نمایان‌شده)
+      var position = -1;
+      var seen = 0;
+      for (var c = 0; c < Core.WORD_LENGTH; c++) {
+        if (isHinted(c)) continue;
+        seen += 1;
+        if (seen === typedCount()) { position = c; break; }
+      }
+      var tile = position >= 0 ? boardTiles[index][position] : null;
       if (tile) {
         tile.classList.add('pop');
         setTimeout(function () { tile.classList.remove('pop'); }, 130);
@@ -280,6 +330,80 @@
     paintCurrentRow();
   }
 
+  /* ---------------- کمک (تقلب با هزینه‌ی امتیاز) ---------------- */
+
+  function trimTyped() {
+    var max = Core.WORD_LENGTH - (state.hints || []).length;
+    var typed = Core.letters(state.current);
+    if (typed.length > max) state.current = typed.slice(0, max).join('');
+  }
+
+  /** امتیازی که با این وضعیت به دست می‌آید (یا «اگر همین حالا ببری») */
+  function currentScore() {
+    if (state.status === 'won') {
+      return Core.gameScore({ won: true, guesses: state.guesses.length, hints: state.hintsUsed || 0 });
+    }
+    if (state.status === 'lost') return 0;
+    return Core.gameScore({ won: true, guesses: state.guesses.length + 1, hints: state.hintsUsed || 0 });
+  }
+
+  function updateScoreLine() {
+    if (!el.scoreLine || !state) return;
+    var parts;
+    if (isFinished()) {
+      parts = ['امتیاز این بازی: <b>' + Core.toFaDigits(currentScore()) + '</b>'];
+    } else {
+      parts = ['امتیاز فعلی: <b>' + Core.toFaDigits(currentScore()) + '</b>'];
+    }
+    if (state.hintsUsed) {
+      parts.push('<span class="hint-used">💡 ' + Core.toFaDigits(state.hintsUsed) +
+        ' کمک (−' + Core.toFaDigits(state.hintsUsed * Core.HINT_COST) + ')</span>');
+    }
+    el.scoreLine.innerHTML = parts.join(' • ');
+  }
+
+  function updateHintButton() {
+    if (!el.btnHint || !state) return;
+    var allRevealed = (state.hints || []).length >= Core.WORD_LENGTH;
+    el.btnHint.disabled = isFinished() || allRevealed;
+    el.btnHint.textContent = allRevealed ? '💡 تمام' : '💡 کمک';
+  }
+
+  var ORDINALS = ['اول', 'دوم', 'سوم', 'چهارم', 'پنجم'];
+
+  /** یک حرفِ نمایان‌نشده را در جای درستش نشان می‌دهد و امتیاز کم می‌کند. */
+  function useHint() {
+    if (busy || isFinished() || !state) return;
+    if (Core.letters(state.answer).length !== Core.WORD_LENGTH) return;
+
+    var position = Core.nextHintIndex(state.hints, Core.WORD_LENGTH, Math.random);
+    if (position < 0) {
+      toast('همه‌ی حرف‌های این کلمه نمایان شده است.');
+      return;
+    }
+
+    state.hints.push(position);
+    state.hintsUsed = (state.hintsUsed || 0) + 1;
+    trimTyped();
+    paintCurrentRow();
+
+    var rowIndex = activeRowIndex();
+    var tile = rowIndex < Core.MAX_GUESSES ? boardTiles[rowIndex][position] : null;
+    if (tile) {
+      tile.classList.add('pop');
+      setTimeout(function () { tile.classList.remove('pop'); }, 130);
+    }
+
+    updateScoreLine();
+    updateHintButton();
+    saveState();
+
+    var message = 'حرف ' + (ORDINALS[position] || '') + ' نمایان شد — ' +
+      Core.toFaDigits(Core.HINT_COST) + ' امتیاز کم شد.';
+    toast(message, 2400);
+    announce(message);
+  }
+
   function reject(message) {
     toast(message);
     announce(message);
@@ -288,8 +412,8 @@
 
   function submit() {
     if (busy || isFinished() || !state) return;
-    var guess = Core.normalize(state.current);
-    if (Core.letters(guess).length < Core.WORD_LENGTH) { reject('کلمه باید ۵ حرف باشد'); return; }
+    var guess = Core.normalize(buildGuess());
+    if (Core.letters(guess).length < Core.WORD_LENGTH) { reject('همه‌ی ۵ خانه را پر کن'); return; }
     if (!Core.isValidShape(guess)) { reject('فقط حروف فارسی، دقیقاً ۵ حرف'); return; }
     if (!VALID[guess]) { reject('این کلمه در فهرست نیست'); return; }
     for (var i = 0; i < state.guesses.length; i++) {
@@ -301,8 +425,10 @@
     state.guesses.push({ word: guess, statuses: statuses });
     state.keyStates = Core.mergeKeyStates(state.keyStates, guess, statuses);
     state.current = '';
+    state.hints = []; // کمک‌ها فقط برای همان ردیف بودند
     busy = true;
     saveState();
+    updateScoreLine();
 
     var won = statuses.every(function (s) { return s === Core.CORRECT; });
 
@@ -313,16 +439,22 @@
         state.status = 'won';
         bounceRow(index);
         saveState();
+        updateScoreLine();
+        updateHintButton();
         announce('آفرین! در ' + Core.toFaDigits(state.guesses.length) + ' حدس درست گفتی.');
         setTimeout(function () { showResult(true); }, 780);
       } else if (state.guesses.length >= Core.MAX_GUESSES) {
         state.status = 'lost';
         saveState();
+        updateScoreLine();
+        updateHintButton();
         announce('فرصت‌ها تمام شد. کلمه درست: ' + state.answer);
         setTimeout(function () { showResult(false); }, 350);
       } else {
         announce('حدس ثبت شد. ' + Core.toFaDigits(Core.MAX_GUESSES - state.guesses.length) + ' فرصت باقی است.');
         saveState();
+        updateScoreLine();
+        updateHintButton();
       }
     });
   }
@@ -334,7 +466,9 @@
       answer: state.answer,
       guesses: state.guesses.map(function (g) { return g.word; }),
       status: state.status,
-      recorded: !!state.recorded
+      recorded: !!state.recorded,
+      hintsUsed: state.hintsUsed || 0,
+      rowHints: (state.hints || []).slice()
     };
   }
 
@@ -364,6 +498,8 @@
     });
     state.status = payload.status === 'won' || payload.status === 'lost' ? payload.status : 'playing';
     state.recorded = !!payload.recorded;
+    state.hintsUsed = Number(payload.hintsUsed) || 0;
+    state.hints = Array.isArray(payload.rowHints) ? payload.rowHints.slice() : [];
     if (state.guesses.length > Core.MAX_GUESSES) state.guesses = state.guesses.slice(0, Core.MAX_GUESSES);
     state.current = '';
     state.keyStates = {};
@@ -373,6 +509,8 @@
     updateKeyboardColors();
     syncBoard();
     updateModeUI();
+    updateScoreLine();
+    updateHintButton();
     if (isFinished()) {
       showResult(state.status === 'won', true);
     } else {
@@ -388,6 +526,8 @@
       current: '',
       status: 'playing',
       keyStates: {},
+      hints: [],
+      hintsUsed: 0,
       recorded: false
     };
     busy = false;
@@ -412,6 +552,8 @@
     buildBoard();
     updateKeyboardColors();
     updateModeUI();
+    updateScoreLine();
+    updateHintButton();
     announce(mode === 'daily' ? 'بازی روزانه شروع شد.' : 'بازی آزاد شروع شد.');
   }
 
@@ -433,11 +575,14 @@
   function loadStats() {
     var s = store.get(KEY.stats, null);
     if (!s || typeof s !== 'object') {
-      s = { played: 0, wins: 0, streak: 0, maxStreak: 0, dist: [0, 0, 0, 0, 0, 0, 0], lastDaily: null };
+      s = { played: 0, wins: 0, streak: 0, maxStreak: 0, dist: [0, 0, 0, 0, 0, 0, 0], lastDaily: null, score: 0, helped: 0 };
     }
     if (!Array.isArray(s.dist) || s.dist.length !== Core.MAX_GUESSES + 1) {
       s.dist = [0, 0, 0, 0, 0, 0, 0];
     }
+    // آمار قدیمی که این فیلدها را ندارد
+    if (typeof s.score !== 'number' || isNaN(s.score)) s.score = 0;
+    if (typeof s.helped !== 'number' || isNaN(s.helped)) s.helped = 0;
     return s;
   }
 
@@ -449,6 +594,13 @@
       var bucket = Math.min(state.guesses.length, Core.MAX_GUESSES);
       if (bucket >= 1) s.dist[bucket - 1] += 1;
     }
+    // امتیاز: هر کمک و هر حدس بیشتر، امتیاز کمتری می‌دهد
+    s.score = (s.score || 0) + Core.gameScore({
+      won: won,
+      guesses: state.guesses.length,
+      hints: state.hintsUsed || 0
+    });
+    if (state.hintsUsed) s.helped = (s.helped || 0) + 1;
     if (state.mode === 'daily') {
       var today = todayKey();
       if (s.lastDaily !== today) {
@@ -469,6 +621,8 @@
     el.stWinRate.textContent = Core.toFaDigits(rate) + '٪';
     el.stStreak.textContent = Core.toFaDigits(s.streak || 0);
     el.stMax.textContent = Core.toFaDigits(s.maxStreak || 0);
+    if (el.stScore) el.stScore.textContent = Core.toFaDigits(s.score || 0);
+    if (el.stHelped) el.stHelped.textContent = Core.toFaDigits(s.helped || 0);
 
     var max = Math.max.apply(null, s.dist.concat([1]));
     var html = '';
@@ -497,6 +651,7 @@
       dayNumber: state.mode === 'daily' ? Core.dayNumber(todayKey()) : null,
       statuses: state.guesses.map(function (g) { return g.statuses; }),
       won: state.status === 'won',
+      hints: state.hintsUsed || 0,
       maxGuesses: Core.MAX_GUESSES,
       url: shareUrl()
     });
@@ -546,6 +701,11 @@
       ? 'آفرین! در ' + Core.toFaDigits(state.guesses.length) + ' حدس درست گفتی.'
       : 'فرصت‌ها تمام شد!';
     el.resSub.textContent = won ? '' : 'کلمه‌ی درست: ' + state.answer;
+    var earned = Core.gameScore({ won: won, guesses: state.guesses.length, hints: state.hintsUsed || 0 });
+    var total = loadStats().score || 0;
+    el.resScore.textContent = 'امتیاز این بازی: ' + Core.toFaDigits(earned) +
+      (state.hintsUsed ? ' (با ' + Core.toFaDigits(state.hintsUsed) + ' کمک)' : '') +
+      ' • امتیاز کل: ' + Core.toFaDigits(total);
     el.btnNew2.hidden = state.mode === 'daily';
     updateCountdown();
     if (countdownTimer) clearInterval(countdownTimer);
@@ -661,6 +821,7 @@
       toast: $('toast'),
       live: $('live'),
       modeLabel: $('mode-label'),
+      scoreLine: $('score-line'),
       btnNew: $('btn-new'),
       btnNew2: $('btn-new-2'),
       modeDaily: $('btn-mode-daily'),
@@ -674,12 +835,15 @@
       stWinRate: $('st-winrate'),
       stStreak: $('st-streak'),
       stMax: $('st-max'),
+      stScore: $('st-score'),
+      stHelped: $('st-helped'),
       stDist: $('st-dist'),
       btnResetStats: $('btn-reset-stats'),
       btnShare: $('btn-share'),
       resEmoji: $('res-emoji'),
       resTitle: $('res-title'),
       resSub: $('res-sub'),
+      resScore: $('res-score'),
       resHint: $('res-hint')
     };
 
