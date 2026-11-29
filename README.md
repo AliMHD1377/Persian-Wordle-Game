@@ -217,4 +217,4 @@ npm test
 
 </div>
 
-🐬 ساخته شده توسط DeepSeek Harness ⚡ با مدل deepseek-v4.1-flash
+## **🐬 ساخته شده توسط DeepSeek HARNESS ⚡ با مدل deepseek-v4.1-flash**
